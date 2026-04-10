@@ -1,3 +1,5 @@
+import math
+
 from manim import *
 import numpy as np
 
@@ -111,15 +113,16 @@ class Multiplicative_weight(Scene):
         self.add(explanation)
         self.wait(3)  
         self.clear()
-        speech2=Text("CEO OF INVESTING COMPANY A", font_size=24)
+        speech2=Text("CEO OF AN INVESTING COMPANY A", font_size=24)
         speech2.to_edge(UP)
         self.add(speech2) 
+
         #CHARACHTER
         face = Circle(radius=1, color=BLUE, fill_opacity=1)
         left_eye = Circle(radius=0.2, color=WHITE, fill_opacity=1)
         right_eye = Circle(radius=0.2, color=WHITE, fill_opacity=1)
-        left_eye.move_to(face.get_center() + LEFT*0.4 + UP*0.4)
-        right_eye.move_to(face.get_center() + RIGHT*0.4 + UP*0.4)
+        left_eye.move_to(face.get_center() + LEFT*0.4 + UP*0.2)
+        right_eye.move_to(face.get_center() + RIGHT*0.4 + UP*0.2)
         left_pupil = Circle(radius=0.08, color=BLACK, fill_opacity=1)
         right_pupil = Circle(radius=0.08, color=BLACK, fill_opacity=1)
         left_pupil.move_to(left_eye.get_center())
@@ -155,7 +158,142 @@ class Multiplicative_weight(Scene):
          arrow_speech)
         self.wait(3)
         self.play(
-        group_all.animate.scale(0.9).shift(LEFT * 3),
+        group_all.animate.scale(0.9).to_edge(LEFT),
         run_time=2
         )
-        
+
+        # Plane
+        plane = NumberPlane(
+        x_range=[0, 20, 2],
+        y_range=[50, 65, 2],
+        x_length=7,
+        y_length=4,
+        background_line_style={
+        "stroke_color": BLUE_D,
+        "stroke_width": 1,
+        "stroke_opacity": 0.5,
+        },
+        axis_config={"include_numbers": True},
+        )
+
+        self.play(Create(plane))
+
+        # -------- DATA --------
+        x_vals = np.arange(20)
+        y_vals = np.cumsum(np.random.normal(0.1, 0.3, 20)) + 55
+
+        # Force clear peak and sharp drop
+        y_vals[9] = 58    
+        y_vals[11] = 53 
+
+        # -------- STEP 1: RISING GRAPH --------
+        cut = 10
+
+        graph_rise = plane.plot_line_graph(
+        x_values=x_vals[:cut],
+        y_values=y_vals[:cut],
+        line_color=YELLOW,
+        add_vertex_dots=False,
+        )
+
+        self.play(Create(graph_rise))
+
+        # Highlight rising segment
+        highlight_rise = plane.plot_line_graph(
+        x_values=x_vals[:cut],
+        y_values=y_vals[:cut],
+        line_color=PURE_GREEN,
+        add_vertex_dots=False,
+        ).set_stroke(width=6, opacity=0.7)
+
+        self.play(FadeIn(highlight_rise))
+
+        # Peak point
+        pX = plane.c2p(x_vals[cut-1], y_vals[cut-1])
+        pointX = Dot(pX, color=PURE_GREEN)
+
+        arrow_up = Arrow(
+        pX + DOWN,
+        pX,
+        buff=0.1,
+        color=GREEN,
+        stroke_width=2
+        )
+
+        text_up = Text("Price Increased", font_size=18, color=PURE_GREEN)
+        text_up.next_to(arrow_up, DOWN, buff=0.1)
+
+        self.play(FadeIn(pointX))
+        self.play(GrowArrow(arrow_up))
+        self.play(Write(text_up))
+
+        self.wait(3)
+
+        # -------- STEP 2: FALLING GRAPH --------
+        next_cut = 12  
+
+        graph_fall = plane.plot_line_graph(
+        x_values=x_vals[cut-1:next_cut],
+        y_values=y_vals[cut-1:next_cut],
+        line_color=YELLOW,
+        add_vertex_dots=False,
+        )
+
+        self.play(Create(graph_fall))
+
+        # Highlight falling segment
+        highlight_fall = plane.plot_line_graph(
+        x_values=x_vals[cut-1:next_cut],
+        y_values=y_vals[cut-1:next_cut],
+        line_color=RED,
+        add_vertex_dots=False,
+        ).set_stroke(width=6, opacity=0.7)
+
+        self.play(FadeIn(highlight_fall))
+
+        # Falling point
+        pY = plane.c2p(x_vals[next_cut-1], y_vals[next_cut-1])
+        pointY = Dot(pY, color=RED_D)
+
+        arrow_left = Arrow(
+        pY + RIGHT,
+        pY,
+        buff=0.1,
+        color=RED,
+        stroke_width=2
+        )
+
+        text_down = Text(f"Price Dropped ({y_vals[next_cut-1]:.2f})", font_size=18, color=RED)
+        text_down.next_to(arrow_left, RIGHT, buff=0.1)
+
+        self.play(FadeIn(pointY))
+        self.play(GrowArrow(arrow_left))
+        self.play(Write(text_down))
+
+        self.wait(2)
+        self.remove(group_all,speech2)
+        self.wait()
+        group_all = VGroup(
+        plane,
+        graph_rise, highlight_rise,
+        graph_fall, highlight_fall,
+        pointX, pointY,
+        arrow_up, arrow_left,
+        text_up, text_down
+        )
+        self.play(
+        group_all.animate.scale(0.8).shift(LEFT * 3),
+        run_time=2
+        )
+        buy_text = Text("Stock bought at 65", font_size=18, color=YELLOW)
+        buy_text.next_to(pointX, RIGHT, buff=2)  
+        buy_arrow = CurvedArrow(
+        start_point=pX,
+        end_point=buy_text.get_left(),
+        angle=PI/3,         
+        color=YELLOW,
+        stroke_width=2
+        )
+
+        self.play(GrowFromPoint(pX, buy_arrow))
+        self.play(Write(buy_text))
